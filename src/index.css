@@ -1,0 +1,97 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  html {
+    font-family: 'Pretendard', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+  }
+
+  body {
+    @apply bg-gray-50 text-gray-900;
+  }
+
+  * {
+    box-sizing: border-box;
+  }
+}
+
+@layer components {
+  /* 스크롤바 커스터마이징 */
+  .scrollbar-thin {
+    scrollbar-width: thin;
+    scrollbar-color: theme('colors.gray.300') transparent;
+  }
+
+  .scrollbar-thin::-webkit-scrollbar {
+    width: 6px;
+    height: 6px;
+  }
+
+  .scrollbar-thin::-webkit-scrollbar-track {
+    background: transparent;
+  }
+
+  .scrollbar-thin::-webkit-scrollbar-thumb {
+    background-color: theme('colors.gray.300');
+    border-radius: 3px;
+  }
+
+  /* 사이드바 내비게이션 */
+  .nav-item {
+    @apply flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium text-gray-600 hover:bg-gray-100 hover:text-gray-900 transition-colors cursor-pointer;
+  }
+
+  .nav-item.active {
+    @apply bg-blue-50 text-blue-600 hover:bg-blue-50 hover:text-blue-600;
+  }
+
+  /* 위험 등급 배지 */
+  .badge-danger {
+    @apply inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-semibold bg-red-100 text-red-700;
+  }
+
+  .badge-attention {
+    @apply inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-semibold bg-amber-100 text-amber-700;
+  }
+
+  .badge-normal {
+    @apply inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-semibold bg-green-100 text-green-700;
+  }
+
+  /* 통계 카드 */
+  .stat-card {
+    @apply bg-white rounded-xl border border-gray-200 p-5 shadow-sm;
+  }
+
+  /* 섹션 제목 */
+  .section-title {
+    @apply text-base font-semibold text-gray-800 mb-4;
+  }
+}
+
+@layer utilities {
+  /* 진단 문항 스타일 */
+  .diagnostic-option {
+    @apply w-full text-left px-4 py-3 rounded-lg border border-gray-200 hover:border-blue-400 hover:bg-blue-50 transition-colors cursor-pointer text-sm;
+  }
+
+  .diagnostic-option.selected {
+    @apply border-blue-500 bg-blue-50 text-blue-700;
+  }
+
+  .diagnostic-option.correct {
+    @apply border-green-500 bg-green-50 text-green-700;
+  }
+
+  .diagnostic-option.incorrect {
+    @apply border-red-500 bg-red-50 text-red-700;
+  }
+
+  /* 스켈레톤 로딩 */
+  .skeleton {
+    @apply animate-pulse bg-gray-200 rounded;
+  }
+}
