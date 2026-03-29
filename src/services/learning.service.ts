@@ -1,5 +1,6 @@
 import { supabase, USE_MOCK } from '@/lib/supabase'
 import { mockLearningContents, mockLearningSessions } from '@/mock/mockData'
+import { upsertRiskScore } from '@/services/student.service'
 import type { LearningContent, LearningSession } from '@/types/database.types'
 
 // ============================================================
@@ -86,6 +87,8 @@ export async function completeLearningSession(sessionId: string, score: number):
       session.completed_at = new Date().toISOString()
       session.status = 'completed'
       session.score = score
+      // ── 위험도 재계산 ──
+      await upsertRiskScore({ studentId: session.student_id, learningScore: score })
     }
     return
   }
@@ -94,4 +97,15 @@ export async function completeLearningSession(sessionId: string, score: number):
     .from('learning_sessions')
     .update({ completed_at: new Date().toISOString(), status: 'completed', score })
     .eq('id', sessionId)
+
+  // 세션의 student_id 조회 후 위험도 재계산
+  const { data: sessionData } = await supabase
+    .from('learning_sessions')
+    .select('student_id')
+    .eq('id', sessionId)
+    .single()
+
+  if (sessionData) {
+    await upsertRiskScore({ studentId: (sessionData as { student_id: string }).student_id, learningScore: score })
+  }
 }

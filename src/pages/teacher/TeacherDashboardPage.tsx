@@ -49,6 +49,11 @@ export default function TeacherDashboardPage() {
     .filter((s) => s.latestRiskScore?.risk_level === 'danger')
     .slice(0, 5)
 
+  const attentionStudents = students
+    .filter((s) => s.latestRiskScore?.risk_level === 'attention')
+    .sort((a, b) => (a.latestRiskScore?.total_risk_score ?? 100) - (b.latestRiskScore?.total_risk_score ?? 100))
+    .slice(0, 5)
+
   // 학년별 집계
   const gradeChartData = [1, 2, 3, 4, 5, 6].map((g) => {
     const gs = students.filter((s) => s.grade === g)
@@ -102,7 +107,7 @@ export default function TeacherDashboardPage() {
       {/* 위험 학생 목록 */}
       <Card>
         <CardHeader
-          title={`⚠️ 위험(🔴) 학생 목록`}
+          title="⚠️ 위험(🔴) 학생 목록"
           subtitle={`즉각적인 지도가 필요한 학생 ${riskSummary.danger}명`}
           action={
             <button
@@ -137,6 +142,61 @@ export default function TeacherDashboardPage() {
                     </td>
                     <td className="py-3">
                       <RiskBadge level={s.latestRiskScore?.risk_level ?? 'danger'} />
+                    </td>
+                    <td className="py-3 text-right">
+                      <button
+                        onClick={() => navigate(ROUTES.teacher.studentDetail.replace(':studentId', s.id))}
+                        className="text-xs text-blue-600 hover:underline"
+                      >
+                        상세보기
+                      </button>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        )}
+      </Card>
+
+      {/* 관심 학생 목록 */}
+      <Card>
+        <CardHeader
+          title="👀 관심(🟡) 학생 목록"
+          subtitle={`지속적인 관찰이 필요한 학생 ${riskSummary.attention}명`}
+          action={
+            <button
+              onClick={() => navigate(ROUTES.teacher.students)}
+              className="text-xs text-blue-600 hover:underline flex items-center gap-1"
+            >
+              전체보기 <ChevronRight className="w-3 h-3" />
+            </button>
+          }
+        />
+        {attentionStudents.length === 0 ? (
+          <p className="text-sm text-gray-400 text-center py-6">관심 학생이 없습니다. 🎉</p>
+        ) : (
+          <div className="overflow-x-auto">
+            <table className="w-full text-sm">
+              <thead>
+                <tr className="text-left text-xs text-gray-400 border-b border-gray-100">
+                  <th className="pb-2 font-medium">이름</th>
+                  <th className="pb-2 font-medium">학년</th>
+                  <th className="pb-2 font-medium">총합위험도</th>
+                  <th className="pb-2 font-medium">등급</th>
+                  <th className="pb-2 font-medium"></th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-gray-50">
+                {attentionStudents.map((s) => (
+                  <tr key={s.id} className="hover:bg-amber-50">
+                    <td className="py-3 font-medium text-gray-800">{s.profile?.full_name}</td>
+                    <td className="py-3 text-gray-500">{s.grade}학년</td>
+                    <td className="py-3 font-semibold text-amber-600">
+                      {s.latestRiskScore?.total_risk_score ?? '-'}
+                    </td>
+                    <td className="py-3">
+                      <RiskBadge level={s.latestRiskScore?.risk_level ?? 'attention'} />
                     </td>
                     <td className="py-3 text-right">
                       <button

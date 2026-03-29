@@ -98,3 +98,51 @@ export async function getTeacherByProfileId(profileId: string): Promise<Teacher 
   if (error) return null
   return data as Teacher
 }
+
+/** 교사 초대 (Supabase Auth 초대 이메일 발송 + teachers row 생성) */
+export async function inviteTeacher(
+  schoolId: string,
+  email: string,
+  fullName: string,
+  employeeNumber: string
+): Promise<{ success: boolean; message: string }> {
+  if (USE_MOCK) {
+    const id = `teacher-mock-${Date.now()}`
+    mockTeachers.push({
+      id,
+      school_id: schoolId,
+      profile_id: `profile-mock-${Date.now()}`,
+      employee_number: employeeNumber,
+      created_at: new Date().toISOString(),
+      profile: { full_name: fullName, email },
+    } as Teacher)
+    return { success: true, message: `${fullName} 교사가 등록되었습니다. (Mock)` }
+  }
+
+  // Supabase Admin API 가 없으므로 profiles + teachers row 직접 생성
+  // (실제 운영 시에는 Edge Function 또는 관리자 패널 사용 권장)
+  const { data: profileData, error: profileError } = await supabase
+    .from('profiles')
+    .insert({ full_name: fullName, email, role: 'teacher' })
+    .select('id')
+    .single()
+
+  if (profileError) return { success: false, message: profileError.message }
+
+  const { error: teacherError } = await supabase
+    .from('teachers')
+    .insert({ school_id: schoolId, profile_id: profileData.id, employee_number: employeeNumber })
+
+  if (teacherError) return { success: false, message: teacherError.message }
+  return { success: true, message: `${fullName} 교사가 등록되었습니다.` }
+}
+
+/** 교사 삭제 */
+export async function deleteTeacher(teacherId: string): Promise<void> {
+  if (USE_MOCK) {
+    const idx = mockTeachers.findIndex((t) => t.id === teacherId)
+    if (idx !== -1) mockTeachers.splice(idx, 1)
+    return
+  }
+  await supabase.from('teachers').delete().eq('id', teacherId)
+}

@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
-import { Search, SlidersHorizontal } from 'lucide-react'
+import { Search, SlidersHorizontal, ChevronUp, ChevronDown, ChevronsUpDown } from 'lucide-react'
 import { Card } from '@/components/common/Card'
 import { RiskBadge } from '@/components/common/Badge'
 import { Input } from '@/components/common/Input'
@@ -14,6 +14,9 @@ import type { StudentWithRisk } from '@/services/student.service'
 import type { RiskLevel } from '@/types/common.types'
 import { clsx } from 'clsx'
 
+type SortKey = 'name' | 'student_number' | 'grade' | 'total_risk_score' | 'reading_accuracy_score' | 'comprehension_score'
+type SortDir = 'asc' | 'desc'
+
 const PAGE_SIZE = 10
 
 export default function StudentListPage() {
@@ -26,6 +29,21 @@ export default function StudentListPage() {
   const [gradeFilter, setGradeFilter] = useState<number | 'all'>('all')
   const [riskFilter, setRiskFilter] = useState<RiskLevel | 'all'>('all')
   const [page, setPage] = useState(1)
+  const [sortKey, setSortKey] = useState<SortKey>('total_risk_score')
+  const [sortDir, setSortDir] = useState<SortDir>('asc')
+
+  function handleSort(key: SortKey) {
+    if (sortKey === key) setSortDir((d) => (d === 'asc' ? 'desc' : 'asc'))
+    else { setSortKey(key); setSortDir('asc') }
+    setPage(1)
+  }
+
+  function SortIcon({ col }: { col: SortKey }) {
+    if (sortKey !== col) return <ChevronsUpDown className="inline w-3 h-3 ml-0.5 text-gray-300" />
+    return sortDir === 'asc'
+      ? <ChevronUp className="inline w-3 h-3 ml-0.5 text-blue-500" />
+      : <ChevronDown className="inline w-3 h-3 ml-0.5 text-blue-500" />
+  }
 
   useEffect(() => {
     if (!profile?.school_id) return
@@ -42,8 +60,33 @@ export default function StudentListPage() {
     return matchSearch && matchGrade && matchRisk
   })
 
-  const totalPages = Math.ceil(filtered.length / PAGE_SIZE)
-  const paginated = filtered.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE)
+  const sorted = [...filtered].sort((a, b) => {
+    let av: string | number = 0
+    let bv: string | number = 0
+    switch (sortKey) {
+      case 'name':
+        av = a.profile?.full_name ?? ''; bv = b.profile?.full_name ?? ''; break
+      case 'student_number':
+        av = a.student_number ?? ''; bv = b.student_number ?? ''; break
+      case 'grade':
+        av = a.grade; bv = b.grade; break
+      case 'total_risk_score':
+        av = a.latestRiskScore?.total_risk_score ?? 999
+        bv = b.latestRiskScore?.total_risk_score ?? 999; break
+      case 'reading_accuracy_score':
+        av = a.latestRiskScore?.reading_accuracy_score ?? 999
+        bv = b.latestRiskScore?.reading_accuracy_score ?? 999; break
+      case 'comprehension_score':
+        av = a.latestRiskScore?.comprehension_score ?? 999
+        bv = b.latestRiskScore?.comprehension_score ?? 999; break
+    }
+    if (av < bv) return sortDir === 'asc' ? -1 : 1
+    if (av > bv) return sortDir === 'asc' ? 1 : -1
+    return 0
+  })
+
+  const totalPages = Math.ceil(sorted.length / PAGE_SIZE)
+  const paginated = sorted.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE)
 
   if (loading) return <LoadingSpinner />
 
@@ -51,7 +94,7 @@ export default function StudentListPage() {
     <div className="space-y-5">
       <div className="flex items-center justify-between">
         <h2 className="text-xl font-bold text-gray-900">학생 목록</h2>
-        <span className="text-sm text-gray-400">총 {filtered.length}명</span>
+        <span className="text-sm text-gray-400">총 {sorted.length}명</span>
       </div>
 
       {/* 필터 */}
@@ -113,14 +156,27 @@ export default function StudentListPage() {
             <table className="w-full text-sm">
               <thead className="bg-gray-50">
                 <tr className="text-left text-xs text-gray-400">
-                  <th className="px-5 py-3 font-medium">이름</th>
-                  <th className="px-5 py-3 font-medium">학번</th>
-                  <th className="px-5 py-3 font-medium">학년</th>
-                  <th className="px-5 py-3 font-medium">총합위험도</th>
-                  <th className="px-5 py-3 font-medium">등급</th>
-                  <th className="px-5 py-3 font-medium">읽기정확도</th>
-                  <th className="px-5 py-3 font-medium">이해력</th>
-                  <th className="px-5 py-3 font-medium"></th>
+                  {(
+                    [
+                      { label: '이름', key: 'name' },
+                      { label: '학번', key: 'student_number' },
+                      { label: '학년', key: 'grade' },
+                      { label: '총합위험도', key: 'total_risk_score' },
+                      { label: '등급', key: null },
+                      { label: '읽기정확도', key: 'reading_accuracy_score' },
+                      { label: '이해력', key: 'comprehension_score' },
+                      { label: '', key: null },
+                    ] as { label: string; key: SortKey | null }[]
+                  ).map(({ label, key }) => (
+                    <th
+                      key={label || 'action'}
+                      className={clsx('px-5 py-3 font-medium', key && 'cursor-pointer select-none hover:text-gray-700')}
+                      onClick={() => key && handleSort(key)}
+                    >
+                      {label}
+                      {key && <SortIcon col={key} />}
+                    </th>
+                  ))}
                 </tr>
               </thead>
               <tbody className="divide-y divide-gray-50">

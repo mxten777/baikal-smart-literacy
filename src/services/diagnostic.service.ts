@@ -1,5 +1,6 @@
 import { supabase, USE_MOCK } from '@/lib/supabase'
 import { mockDiagnosticTests, mockDiagnosticQuestions, mockDiagnosticAttempts } from '@/mock/mockData'
+import { upsertRiskScore } from '@/services/student.service'
 import type { DiagnosticTest, DiagnosticQuestion, DiagnosticAttempt } from '@/types/database.types'
 
 // ============================================================
@@ -86,6 +87,8 @@ export async function submitDiagnosticAttempt(
       created_at: new Date().toISOString(),
     }
     mockDiagnosticAttempts.push(attempt)
+    // ── 위험도 자동 갱신 ──
+    await upsertRiskScore({ studentId, attemptId: attempt.id, answers })
     return attempt
   }
 
@@ -115,5 +118,9 @@ export async function submitDiagnosticAttempt(
   }))
 
   await supabase.from('diagnostic_results').insert(results)
+
+  // ── 위험도 자동 갱신 ──
+  await upsertRiskScore({ studentId, attemptId: (attemptData as DiagnosticAttempt).id, answers })
+
   return attemptData as DiagnosticAttempt
 }

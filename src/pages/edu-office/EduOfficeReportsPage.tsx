@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { BarChart3, TrendingUp, AlertTriangle, Users } from 'lucide-react'
+import { BarChart3, TrendingUp, AlertTriangle, Users, Download } from 'lucide-react'
 import { GradeComparisonBarChart } from '@/components/charts/GradeComparisonBarChart'
 import { ScoreTrendLineChart } from '@/components/charts/ScoreTrendLineChart'
 import { LoadingSpinner } from '@/components/common/LoadingSpinner'
@@ -32,6 +32,26 @@ export default function EduOfficeReportsPage() {
 
   if (loading) return <LoadingSpinner />
 
+  function downloadCSV() {
+    const header = ['학교명', '전체 학생', '위험', '관심', '정상', '평균 점수']
+    const rows = schoolStats.map((s) => [
+      s.school_name,
+      s.total_students,
+      s.danger_count,
+      s.attention_count,
+      s.normal_count,
+      s.avg_score.toFixed(1),
+    ])
+    const csv = [header, ...rows].map((r) => r.join(',')).join('\n')
+    const blob = new Blob(['\uFEFF' + csv], { type: 'text/csv;charset=utf-8;' })
+    const url = URL.createObjectURL(blob)
+    const a = document.createElement('a')
+    a.href = url
+    a.download = `baikal-report-${new Date().toISOString().slice(0, 10)}.csv`
+    a.click()
+    URL.revokeObjectURL(url)
+  }
+
   const totals = schoolStats.reduce(
     (acc, s) => ({
       students: acc.students + s.total_students,
@@ -63,9 +83,18 @@ export default function EduOfficeReportsPage() {
 
   return (
     <div className="space-y-6">
-      <div>
-        <h2 className="text-xl font-bold text-gray-900">통계 / 리포트</h2>
-        <p className="text-sm text-gray-400 mt-1">교육청 전체 학습 현황 분석</p>
+      <div className="flex items-center justify-between">
+        <div>
+          <h2 className="text-xl font-bold text-gray-900">통계 / 리포트</h2>
+          <p className="text-sm text-gray-400 mt-1">교육청 전체 학습 현황 분석</p>
+        </div>
+        <button
+          onClick={downloadCSV}
+          className="flex items-center gap-1.5 px-4 py-2 bg-indigo-600 text-white text-sm font-medium rounded-lg hover:bg-indigo-700 transition-colors"
+        >
+          <Download className="w-4 h-4" />
+          CSV 내보내기
+        </button>
       </div>
 
       {/* 요약 지표 */}
