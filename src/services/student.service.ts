@@ -77,6 +77,34 @@ export async function getStudentById(studentId: string): Promise<StudentWithRisk
   return data as StudentWithRisk
 }
 
+/** profile_id 로 학생 조회 */
+export async function getStudentByProfileId(profileId: string): Promise<StudentWithRisk | null> {
+  if (USE_MOCK) {
+    const s = mockStudents.find((s) => s.profile_id === profileId) ?? null
+    if (!s) return null
+    return { ...s, latestRiskScore: getLatestRiskScore(s.id) }
+  }
+
+  const { data, error } = await supabase
+    .from('students')
+    .select('*, profile:profiles(full_name, email)')
+    .eq('profile_id', profileId)
+    .single()
+
+  if (error) return null
+
+  const s = data as StudentWithRisk
+  const { data: riskData } = await supabase
+    .from('risk_scores')
+    .select('*')
+    .eq('student_id', s.id)
+    .order('calculated_at', { ascending: false })
+    .limit(1)
+    .single()
+
+  return { ...s, latestRiskScore: riskData ?? undefined }
+}
+
 /** 위험도 이력 */
 export async function getRiskScoreHistory(studentId: string): Promise<RiskScore[]> {
   if (USE_MOCK) {

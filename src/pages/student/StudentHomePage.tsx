@@ -6,11 +6,10 @@ import { RiskBadge } from '@/components/common/Badge'
 import { ScoreTrendLineChart } from '@/components/charts/ScoreTrendLineChart'
 import { LoadingSpinner } from '@/components/common/LoadingSpinner'
 import { useAuthStore } from '@/store/authStore'
-import { getStudentById, getRiskScoreHistory } from '@/services/student.service'
+import { getStudentByProfileId, getRiskScoreHistory } from '@/services/student.service'
 import { getLearningContents } from '@/services/learning.service'
 import { getDiagnosticTestsByGrade } from '@/services/diagnostic.service'
 import { ROUTES } from '@/constants/routes'
-import { mockStudents } from '@/mock/mockData'
 import type { RiskScore, LearningContent, DiagnosticTest } from '@/types/database.types'
 import type { StudentWithRisk } from '@/services/student.service'
 
@@ -27,16 +26,15 @@ export default function StudentHomePage() {
     if (!profile) return
     const load = async () => {
       try {
-        // profile_id 로 student row 찾기
-        const studentRow = mockStudents.find((s) => s.profile_id === profile.id)
-        if (!studentRow) return
+        const studentRow = await getStudentByProfileId(profile.id)
+        if (!studentRow) { setLoading(false); return }
 
-        const [s, history, contents, tests] = await Promise.all([
-          getStudentById(studentRow.id),
+        const [history, contents, tests] = await Promise.all([
           getRiskScoreHistory(studentRow.id),
           getLearningContents(studentRow.grade),
           getDiagnosticTestsByGrade(studentRow.grade),
         ])
+        const s = studentRow
 
         setStudent(s)
         setRiskHistory(history)

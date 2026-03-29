@@ -5,8 +5,8 @@ import { Card } from '@/components/common/Card'
 import { Button } from '@/components/common/Button'
 import { LoadingSpinner } from '@/components/common/LoadingSpinner'
 import { getDiagnosticTest, getDiagnosticQuestions, submitDiagnosticAttempt } from '@/services/diagnostic.service'
+import { getStudentByProfileId } from '@/services/student.service'
 import { useAuthStore } from '@/store/authStore'
-import { mockStudents } from '@/mock/mockData'
 import { ROUTES } from '@/constants/routes'
 import type { DiagnosticTest, DiagnosticQuestion } from '@/types/database.types'
 import { clsx } from 'clsx'
@@ -54,7 +54,7 @@ export default function DiagnosticTestPage() {
     if (!test || !profile) return
     setSubmitting(true)
     try {
-      const studentRow = mockStudents.find((s) => s.profile_id === profile.id)
+      const studentRow = await getStudentByProfileId(profile.id)
       if (!studentRow) return
 
       const answerItems = questions.map((q) => {

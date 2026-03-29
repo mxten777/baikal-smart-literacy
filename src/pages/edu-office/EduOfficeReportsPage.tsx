@@ -143,8 +143,7 @@ export default function EduOfficeReportsPage() {
                   <td className="px-4 py-3 text-center text-red-600 font-medium">{school.danger_count}</td>
                   <td className="px-4 py-3 text-center text-amber-600 font-medium">{school.attention_count}</td>
                   <td className="px-4 py-3 text-center text-green-600 font-medium hidden sm:table-cell">{school.normal_count}</td>
-                  <td className="px-4 py-3 text-center text-green-600 font-medium hidden sm:table-cell">{school.normal_count}</td>
-                  <td className="px-4 py-3 text-center text-gray-700 hidden sm:table-cell">{school.avg_score.toFixed(1)}</td>
+                  <td className="px-4 py-3 text-center font-semibold text-gray-800 hidden sm:table-cell">{school.avg_score.toFixed(1)}</td>
                 </tr>
               ))
             )}

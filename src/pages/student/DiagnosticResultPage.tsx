@@ -1,26 +1,40 @@
+import { useEffect, useState } from 'react'
 import { useNavigate, useParams } from 'react-router-dom'
 import { CheckCircle, XCircle, Home, RotateCcw, BookOpen } from 'lucide-react'
 import { Card } from '@/components/common/Card'
 import { Button } from '@/components/common/Button'
 import { RiskBadge } from '@/components/common/Badge'
+import { LoadingSpinner } from '@/components/common/LoadingSpinner'
 import { ROUTES } from '@/constants/routes'
-import { mockDiagnosticAttempts } from '@/mock/mockData'
-import { computeRiskLevel } from '@/utils/scoreCalculator'
 import { useAuthStore } from '@/store/authStore'
-import { mockStudents } from '@/mock/mockData'
+import { getStudentByProfileId, getDiagnosticAttempts } from '@/services/student.service'
+import type { RiskLevel } from '@/types/common.types'
 
 export default function DiagnosticResultPage() {
   const { testId } = useParams<{ testId: string }>()
   const navigate = useNavigate()
   const profile = useAuthStore((s) => s.profile)
-  const studentRow = mockStudents.find((s) => s.profile_id === profile?.id)
+  const [score, setScore] = useState<number | null>(null)
+  const [riskLevel, setRiskLevel] = useState<RiskLevel>('normal')
+  const [loading, setLoading] = useState(true)
 
-  const lastAttempt = mockDiagnosticAttempts
-    .filter((a) => a.student_id === studentRow?.id && (!testId || a.test_id === testId))
-    .sort((a, b) => b.created_at.localeCompare(a.created_at))[0]
-
-  const score = lastAttempt?.total_score ?? 0
-  const riskLevel = score >= 85 ? 'normal' : score >= 60 ? 'attention' : 'danger'
+  useEffect(() => {
+    if (!profile) return
+    const load = async () => {
+      try {
+        const studentRow = await getStudentByProfileId(profile.id)
+        if (!studentRow) return
+        const attempts = await getDiagnosticAttempts(studentRow.id)
+        const last = attempts.find((a) => !testId || a.test_id === testId) ?? attempts[0]
+        const s = last?.total_score ?? 0
+        setScore(s)
+        setRiskLevel(s >= 85 ? 'normal' : s >= 60 ? 'attention' : 'danger')
+      } finally {
+        setLoading(false)
+      }
+    }
+    load()
+  }, [profile, testId])
 
   const feedback =
     riskLevel === 'normal'
@@ -28,6 +42,9 @@ export default function DiagnosticResultPage() {
       : riskLevel === 'attention'
       ? '조금 더 연습이 필요해요. 추천 학습으로 실력을 키워보세요!'
       : '선생님과 함께 집중 지도를 받아볼게요. 함께하면 반드시 나아집니다!'
+
+  if (loading) return <LoadingSpinner />
+  if (score === null) return <div className="p-6 text-gray-500">결과를 불러올 수 없습니다.</div>
 
   return (
     <div className="p-6 max-w-lg mx-auto text-center">
