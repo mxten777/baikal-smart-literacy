@@ -24,9 +24,18 @@ interface GradeComparisonBarChartProps {
 export function GradeComparisonBarChart({ data, height = 220 }: GradeComparisonBarChartProps) {
   return (
     <ResponsiveContainer width="100%" height={height}>
-      <BarChart data={data} margin={{ top: 8, right: 12, left: -16, bottom: 0 }}>
+      <BarChart data={data} margin={{ top: 8, right: 12, left: -16, bottom: 48 }}>
         <CartesianGrid strokeDasharray="3 3" stroke="#f0f0f0" />
-        <XAxis dataKey="grade" tick={{ fontSize: 12, fill: '#6b7280' }} tickLine={false} axisLine={false} />
+        <XAxis
+          dataKey="grade"
+          tick={{ fontSize: 11, fill: '#6b7280' }}
+          tickLine={false}
+          axisLine={false}
+          interval={0}
+          angle={-40}
+          textAnchor="end"
+          height={60}
+        />
         <YAxis tick={{ fontSize: 11, fill: '#9ca3af' }} tickLine={false} axisLine={false} />
         <Tooltip
           formatter={(value: number, name: string) => [

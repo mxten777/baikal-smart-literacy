@@ -92,7 +92,7 @@ export default function EduOfficeDashboardPage() {
         {/* 학교별 위험 현황 바 차트 */}
         <Card>
           <CardHeader title="학교별 위험 학생 현황" subtitle="학교 그룹별 등급 분포" />
-          <GradeComparisonBarChart data={barData} height={200} />
+          <GradeComparisonBarChart data={barData} height={260} />
         </Card>
       </div>
 
